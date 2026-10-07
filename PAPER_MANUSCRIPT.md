@@ -22,7 +22,7 @@ Dense retrieval uses BAAI/bge-small-en-v1.5 embeddings persisted in ChromaDB. Sp
 
 The implementation uses a compact modular architecture:
 
-- Streamlit user interface with Workspace, Literature, Insights, and Draft sections.
+- Streamlit user interface with Workspace, Literature, Insights, and Draft sections. The Workspace lets researchers select which indexed papers are in scope for an analysis, and the Draft section exports the working manuscript as Markdown or LaTeX for human review.
 - PDF loader for ingestion and chunking.
 - Embedding and ChromaDB layer for persistent dense retrieval.
 - BM25 lexical retriever.

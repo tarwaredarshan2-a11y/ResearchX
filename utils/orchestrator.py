@@ -95,6 +95,8 @@ class ResearchOrchestrator:
             return {"error": "No research papers yet. Upload PDF papers to begin."}
         if not question.strip():
             return {"error": "Enter a research question."}
+        if paper_ids is not None and not paper_ids:
+            return {"error": "Select at least one research paper to analyze."}
 
         retrieval = self.hybrid.search(question, top_k=TOP_K, paper_ids=paper_ids)
         evidence = make_evidence_records(question, retrieval["hybrid"])

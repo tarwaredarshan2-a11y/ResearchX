@@ -9,6 +9,7 @@ from app import (
     literature_matrix_to_latex,
     persist_review_status,
 )
+from utils.orchestrator import ResearchOrchestrator
 
 
 def test_literature_matrix_latex_escapes_special_characters():
@@ -91,3 +92,12 @@ def test_approved_gap_is_saved_with_page_citations_once(monkeypatch):
     assert state["review_statuses"][app.review_key("gap", gap)] == "Approved"
     assert saved_draft.count("### Limited evaluation across datasets") == 1
     assert "[Paper A, p.4]" in saved_draft
+
+
+def test_analysis_rejects_empty_paper_scope():
+    orchestrator = object.__new__(ResearchOrchestrator)
+    orchestrator.state = {"papers": [{"paper_id": "paper-1"}]}
+
+    result = orchestrator.analyze("Compare their methods", paper_ids=[])
+
+    assert result == {"error": "Select at least one research paper to analyze."}

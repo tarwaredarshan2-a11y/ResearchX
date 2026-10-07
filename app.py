@@ -47,6 +47,10 @@ st.markdown(
         --error-bg: #ffdad6;
     }
 
+    [data-testid="stAppDeployButton"] {
+        display: none !important;
+    }
+
     /* Global Page Override */
     html, body, [class*="css"], [data-testid="stAppViewContainer"] {
         font-family: 'Inter', sans-serif !important;
@@ -383,9 +387,9 @@ def render_top_banner(page: str, orchestrator: ResearchOrchestrator) -> None:
     st.markdown(
         f"""
         <div class="rx-top-banner">
-            <span class="rx-top-pill">Evidence-Grounded AI Research Assistant</span>
+            <span class="rx-top-pill">Research Submission Workspace</span>
             <div style="display:flex;align-items:center;gap:10px;">
-                <span class="rx-top-pill" style="background:#d5e3fc;color:#0037b0;border-color:#b7c4ff;">⚡ BioBERT + Vector Index</span>
+                <span class="rx-top-pill" style="background:#d5e3fc;color:#0037b0;border-color:#b7c4ff;">Evidence review • Draft export</span>
                 <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#515f74;">{len(papers)} Papers • {total_chunks} Chunks</span>
             </div>
         </div>
@@ -396,6 +400,12 @@ def render_top_banner(page: str, orchestrator: ResearchOrchestrator) -> None:
 
 def set_active_page(page: str) -> None:
     st.session_state["page_navigation"] = page
+
+
+def set_paper_selection(papers: list[dict], selected: bool) -> None:
+    for idx, paper in enumerate(papers):
+        paper_id = paper.get("paper_id", "")
+        st.session_state[f"select_p_{paper_id}_{idx}"] = selected
 
 
 # =========================================================================
@@ -409,7 +419,7 @@ def render_workspace(orchestrator: ResearchOrchestrator) -> None:
     with col_hdr:
         st.markdown('<div class="rx-header-eyebrow">SYNTHESIS PROTOCOL • Module 01 / Automated Induction</div>', unsafe_allow_html=True)
         st.markdown('<h1 class="rx-header-title">Research Workspace</h1>', unsafe_allow_html=True)
-        st.markdown('<div class="rx-header-desc">Upload papers, choose target files, ask grounded questions, and follow answers back to source passages.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="rx-header-desc">Select the papers to discuss, ask evidence-grounded questions, then prepare a cited manuscript draft for review.</div>', unsafe_allow_html=True)
     with col_status:
         total_chunks = len(orchestrator.bm25.documents)
         st.markdown(
@@ -451,16 +461,32 @@ def render_workspace(orchestrator: ResearchOrchestrator) -> None:
             elif res["status"] == "Duplicate":
                 st.info(f"{res['name']} already exists in corpus.")
 
-        # User Paper Selection & Control Panel
+        # Paper selection controls the evidence scope for analysis and its draft.
         st.markdown(
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;"><h4 style="margin:0;">INDEXED DOCUMENTS</h4><span style="font-family:\'JetBrains Mono\';font-size:10px;color:#515f74;">SELECT TO QUERY</span></div>',
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;"><h4 style="margin:0;">PAPERS IN ANALYSIS SCOPE</h4><span style="font-family:\'JetBrains Mono\';font-size:10px;color:#515f74;">SELECT TO DISCUSS</span></div>',
             unsafe_allow_html=True,
         )
 
+        selected_paper_ids = []
         if not papers:
             st.info("No papers uploaded yet. Upload PDF files above to begin.")
         else:
-            selected_paper_ids = []
+            select_all_col, clear_col = st.columns(2)
+            select_all_col.button(
+                "Select all",
+                key="select_all_analysis_papers",
+                use_container_width=True,
+                on_click=set_paper_selection,
+                args=(papers, True),
+            )
+            clear_col.button(
+                "Clear selection",
+                key="clear_analysis_papers",
+                use_container_width=True,
+                on_click=set_paper_selection,
+                args=(papers, False),
+            )
+
             for idx, paper in enumerate(papers):
                 p_id = paper.get("paper_id", "")
                 p_name = paper.get("name", "Untitled Paper.pdf")
@@ -469,7 +495,13 @@ def render_workspace(orchestrator: ResearchOrchestrator) -> None:
                 with st.container(border=True):
                     chk_col, txt_col, act_col = st.columns([0.15, 0.65, 0.20])
                     with chk_col:
-                        checked = st.checkbox("", value=True, key=f"select_p_{p_id}_{idx}")
+                        selection_key = f"select_p_{p_id}_{idx}"
+                        st.session_state.setdefault(selection_key, True)
+                        checked = st.checkbox(
+                            "Include in analysis",
+                            key=selection_key,
+                            label_visibility="collapsed",
+                        )
                         if checked:
                             selected_paper_ids.append(p_id)
                     with txt_col:
@@ -485,6 +517,10 @@ def render_workspace(orchestrator: ResearchOrchestrator) -> None:
                             st.rerun()
 
             st.session_state["active_paper_scope"] = selected_paper_ids
+            st.caption(
+                f"{len(selected_paper_ids)} of {len(papers)} papers selected. "
+                "Only selected papers will be used for this analysis."
+            )
 
             # Clear Output Action Button
             if analysis and st.button("🧹 Clear Workspace Output", use_container_width=True):
@@ -515,7 +551,12 @@ def render_workspace(orchestrator: ResearchOrchestrator) -> None:
                     value=st.session_state.get("active_q_input", ""),
                     key="query_text_input",
                 )
-                submitted = st.form_submit_button("⚡ Analyze Literature", type="primary", use_container_width=True, disabled=not papers)
+                submitted = st.form_submit_button(
+                    "⚡ Analyze Selected Papers",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=not selected_paper_ids,
+                )
 
             if submitted:
                 target_ids = st.session_state.get("active_paper_scope")
@@ -618,9 +659,14 @@ def render_synthesis_canvas(orchestrator: ResearchOrchestrator, analysis: dict) 
             add_answer_to_draft(orchestrator)
             st.toast("Added answer to Draft!", icon="✅")
     with ac3:
+        paper_scope = analysis.get("paper_scope")
+        cited_papers = orchestrator.state.get("papers", [])
+        if paper_scope is not None:
+            scoped_ids = set(paper_scope)
+            cited_papers = [paper for paper in cited_papers if paper.get("paper_id") in scoped_ids]
         st.download_button(
-            "📋 Copy BibTeX",
-            data=build_bibtex(orchestrator.state.get("papers", [])),
+            "📋 Download Scoped BibTeX",
+            data=build_bibtex(cited_papers),
             file_name="references.bib",
             mime="text/plain",
             use_container_width=True,
@@ -834,9 +880,14 @@ def render_draft(orchestrator: ResearchOrchestrator) -> None:
     analysis = orchestrator.state.get("last_analysis", {})
     draft_content = analysis.get("draft", "")
 
-    st.markdown('<div class="rx-header-eyebrow">ACADEMIC DRAFT & CITATIONS • LaTeX 2e Ready</div>', unsafe_allow_html=True)
-    st.markdown('<h1 class="rx-header-title">Research Draft</h1>', unsafe_allow_html=True)
-    st.markdown('<div class="rx-header-desc">Lightweight academic document editor with ground-truth literature citations and LaTeX export.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="rx-header-eyebrow">MANUSCRIPT PREPARATION • EVIDENCE-GROUNDED DRAFT</div>', unsafe_allow_html=True)
+    st.markdown('<h1 class="rx-header-title">Submission Draft</h1>', unsafe_allow_html=True)
+    st.markdown('<div class="rx-header-desc">Edit and export a cited working draft for your research paper. Review all claims, results, references, and venue requirements before submission.</div>', unsafe_allow_html=True)
+
+    st.warning(
+        "Working draft only — ResearchX does not submit or deploy your paper. "
+        "Complete any result/reference placeholders and verify every citation before submission."
+    )
 
     d1, d2, d3 = st.columns([0.8, 1.6, 0.8], gap="medium")
 
@@ -846,12 +897,12 @@ def render_draft(orchestrator: ResearchOrchestrator) -> None:
             st.markdown(
                 """
                 <div style="font-size:12px;line-height:2;">
-                    <strong>1. Abstract</strong> <span style="color:#15803d;">✓ 180w</span><br/>
-                    <strong>2. Introduction</strong> <span style="color:#15803d;">✓ 420w</span><br/>
-                    <strong style="color:#0037b0;">3. Related Work</strong> <span class="rx-top-pill" style="background:#d5e3fc;color:#0037b0;">ACTIVE</span><br/>
-                    <strong>4. Methodology</strong> <span style="color:#515f74;">[Draft]</span><br/>
-                    <strong>5. Results</strong> <span style="color:#515f74;">[Draft]</span><br/>
-                    <strong>6. Conclusion</strong> <span style="color:#515f74;">[Pending]</span>
+                    <strong>1. Abstract</strong> <span style="color:#515f74;">[Review]</span><br/>
+                    <strong>2. Introduction</strong> <span style="color:#515f74;">[Review]</span><br/>
+                    <strong style="color:#0037b0;">3. Related Work</strong> <span class="rx-top-pill" style="background:#d5e3fc;color:#0037b0;">EVIDENCE-LINKED</span><br/>
+                    <strong>4. Methodology</strong> <span style="color:#515f74;">[Review]</span><br/>
+                    <strong>5. Results</strong> <span style="color:#b45309;">[Add validated results]</span><br/>
+                    <strong>6. Conclusion</strong> <span style="color:#515f74;">[Review]</span>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -870,10 +921,29 @@ def render_draft(orchestrator: ResearchOrchestrator) -> None:
                 analysis["draft"] = edited
                 orchestrator.state["last_analysis"] = analysis
                 save_state(orchestrator.state)
+            export_md_col, export_tex_col = st.columns(2)
+            export_md_col.download_button(
+                "Download Markdown draft",
+                data=edited,
+                file_name="research_submission_draft.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
+            export_tex_col.download_button(
+                "Download LaTeX draft",
+                data=draft_to_latex(edited),
+                file_name="research_submission_draft.tex",
+                mime="text/plain",
+                use_container_width=True,
+            )
 
     with d3:
         st.markdown('### Grounded Evidence')
         evidence = analysis.get("evidence", [])
+        if "paper_scope" in analysis:
+            paper_scope = analysis["paper_scope"]
+            scope_count = len(paper_scope) if paper_scope is not None else len(orchestrator.state.get("papers", []))
+            st.caption(f"Analysis scope: {scope_count} paper(s)")
         if evidence:
             for item in evidence[:3]:
                 with st.container(border=True):
