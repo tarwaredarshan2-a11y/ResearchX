@@ -1,4 +1,6 @@
-from utils.pdf_loader import chunk_text, detect_section, normalize_text
+import pytest
+
+from backend.utils.pdf_loader import chunk_text, detect_section, normalize_text
 
 
 def test_chunking_preserves_metadata():
@@ -17,3 +19,12 @@ def test_detect_section_and_normalize_text():
 
     assert detect_section(text) == "Introduction"
     assert "\n\n\n" not in normalize_text(text)
+
+
+@pytest.mark.parametrize(
+    ("chunk_size", "overlap"),
+    [(0, 0), (-1, 0), (10, -1), (10, 10)],
+)
+def test_chunking_rejects_invalid_window_parameters(chunk_size, overlap):
+    with pytest.raises(ValueError):
+        chunk_text("some text", "Paper", "paper-id", 1, "Unknown", chunk_size, overlap)

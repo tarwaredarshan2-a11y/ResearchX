@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, asdict
 
-from utils.retriever import SearchResult
+from .retriever import SearchResult
 
 
 @dataclass

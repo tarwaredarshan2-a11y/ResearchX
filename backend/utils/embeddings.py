@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import math
 
-from config import EMBEDDING_MODEL
+from ..config import EMBEDDING_MODEL
 
 
 class EmbeddingError(RuntimeError):

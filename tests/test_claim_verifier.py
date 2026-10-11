@@ -1,5 +1,5 @@
-from utils.claim_verifier import verify_claim
-from utils.evidence import EvidenceRecord
+from backend.utils.claim_verifier import verify_claim
+from backend.utils.evidence import EvidenceRecord
 
 
 def test_claim_verifier_marks_supported_claim_entailed():

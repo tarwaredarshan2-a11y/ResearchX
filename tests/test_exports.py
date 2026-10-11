@@ -1,15 +1,15 @@
 import json
 from types import SimpleNamespace
 
-import app
-from app import (
+import backend.utils.exports as app
+from backend.utils.exports import (
     add_approved_gap_to_draft,
     build_bibtex,
     build_evidence_jsonld,
     literature_matrix_to_latex,
     persist_review_status,
 )
-from utils.orchestrator import ResearchOrchestrator
+from backend.utils.orchestrator import ResearchOrchestrator, draft_to_latex
 
 
 def test_literature_matrix_latex_escapes_special_characters():
@@ -43,6 +43,7 @@ def test_bibtex_export_uses_unique_keys_and_discloses_missing_metadata():
     assert "researchx_research_paper_1" in bibtex
     assert "researchx_research_paper_2" in bibtex
     assert bibtex.count("author and publication details not extracted") == 2
+    assert "year =" not in bibtex
     escaped = build_bibtex([{"name": "A_B & C%{D}.pdf"}])
     assert r"A\_B \& C\%\{D\}" in escaped
 
@@ -101,3 +102,20 @@ def test_analysis_rejects_empty_paper_scope():
     result = orchestrator.analyze("Compare their methods", paper_ids=[])
 
     assert result == {"error": "Select at least one research paper to analyze."}
+
+
+def test_latex_escape_does_not_escape_its_own_commands():
+    escaped = app.latex_escape(r"A_B & C%{D}\path")
+
+    assert escaped == r"A\_B \& C\%\{D\}\textbackslash{}path"
+
+
+def test_latex_export_escapes_content_and_closes_lists():
+    latex = draft_to_latex("# Research_Title\n\n## Results & Analysis\n- 50% improvement\n\nText_with_underlines.")
+
+    assert r"\title{Research\_Title}" in latex
+    assert r"\section{Results \& Analysis}" in latex
+    assert r"\item 50\% improvement" in latex
+    assert r"\end{itemize}" in latex
+    assert r"Text\_with\_underlines." in latex
+    assert latex.endswith(r"\end{document}" + "\n")

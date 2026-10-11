@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
-from config import CHUNK_OVERLAP, CHUNK_SIZE, UPLOAD_DIR
+from ..config import CHUNK_OVERLAP, CHUNK_SIZE, UPLOAD_DIR
 
 
 SECTION_RE = re.compile(
@@ -146,6 +146,10 @@ def chunk_text(
     chunk_size: int = CHUNK_SIZE,
     overlap: int = CHUNK_OVERLAP,
 ) -> list[Chunk]:
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be greater than zero.")
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("overlap must be non-negative and less than chunk_size.")
     if not text.strip():
         return []
 

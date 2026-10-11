@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from config import DENSE_WEIGHT, RRF_K, SPARSE_WEIGHT, TOP_K
-from utils.retriever import BM25Retriever, DenseRetriever, SearchResult
+from ..config import DENSE_WEIGHT, RRF_K, SPARSE_WEIGHT, TOP_K
+from .retriever import BM25Retriever, DenseRetriever, SearchResult
 
 
 def weighted_rrf(

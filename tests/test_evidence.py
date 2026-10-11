@@ -1,5 +1,5 @@
-from utils.evidence import make_evidence_records
-from utils.retriever import SearchResult
+from backend.utils.evidence import make_evidence_records
+from backend.utils.retriever import SearchResult
 
 
 def test_make_evidence_records_preserves_citation_data():

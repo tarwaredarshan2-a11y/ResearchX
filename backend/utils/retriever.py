@@ -6,9 +6,9 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable
 
-from config import CHROMA_COLLECTION, TOP_K, VECTOR_DB_DIR
-from utils.embeddings import EmbeddingModel
-from utils.pdf_loader import Chunk
+from ..config import CHROMA_COLLECTION, TOP_K, VECTOR_DB_DIR
+from .embeddings import EmbeddingModel
+from .pdf_loader import Chunk
 
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9_+\-.]+")
@@ -50,13 +50,15 @@ class BM25Retriever:
     def search(self, query: str, top_k: int = TOP_K, paper_ids: list[str] | None = None) -> list[SearchResult]:
         if not self.documents:
             return []
+        if paper_ids is not None and not paper_ids:
+            return []
         query_terms = tokenize(query)
         scores: list[tuple[int, float]] = []
         total_docs = len(self.documents)
-        filter_set = set(paper_ids) if paper_ids else None
+        filter_set = set(paper_ids) if paper_ids is not None else None
         for index, tokens in enumerate(self.doc_tokens):
             doc = self.documents[index]
-            if filter_set and doc.get("metadata", {}).get("paper_id") not in filter_set:
+            if filter_set is not None and doc.get("metadata", {}).get("paper_id") not in filter_set:
                 continue
             counts = Counter(tokens)
             score = 0.0
@@ -132,11 +134,13 @@ class DenseRetriever:
                 collection.delete(ids=ids_to_del)
 
     def search(self, query: str, top_k: int = TOP_K, paper_ids: list[str] | None = None) -> list[SearchResult]:
+        if paper_ids is not None and not paper_ids:
+            return []
         collection = self._get_collection()
         query_embedding = self.embedding_model.embed([query])[0]
         
         where_filter = None
-        if paper_ids:
+        if paper_ids is not None:
             if len(paper_ids) == 1:
                 where_filter = {"paper_id": paper_ids[0]}
             else:
@@ -157,10 +161,10 @@ class DenseRetriever:
         metadatas = response.get("metadatas", [[]])[0]
         distances = response.get("distances", [[]])[0] if response.get("distances") else [0.0] * len(ids)
         results = []
-        filter_set = set(paper_ids) if paper_ids else None
+        filter_set = set(paper_ids) if paper_ids is not None else None
         for rank, (chunk_id, doc, metadata, distance) in enumerate(zip(ids, docs, metadatas, distances), start=1):
             meta = metadata or {}
-            if filter_set and meta.get("paper_id") not in filter_set:
+            if filter_set is not None and meta.get("paper_id") not in filter_set:
                 continue
             results.append(SearchResult(chunk_id, doc, meta, 1.0 / (1.0 + float(distance)), rank, "dense"))
             if len(results) >= top_k:
@@ -174,4 +178,3 @@ class DenseRetriever:
         for chunk_id, document, metadata in zip(data.get("ids", []), data.get("documents", []), data.get("metadatas", [])):
             records.append({"id": chunk_id, "text": document, "metadata": metadata or {}})
         return records
-

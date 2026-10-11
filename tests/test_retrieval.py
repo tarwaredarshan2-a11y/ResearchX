@@ -1,6 +1,6 @@
-from utils.hybrid_retriever import weighted_rrf
-from utils.pdf_loader import Chunk
-from utils.retriever import BM25Retriever, SearchResult
+from backend.utils.hybrid_retriever import weighted_rrf
+from backend.utils.pdf_loader import Chunk
+from backend.utils.retriever import BM25Retriever, SearchResult
 
 
 def test_bm25_retrieves_exact_terms():
@@ -14,6 +14,14 @@ def test_bm25_retrieves_exact_terms():
 
     assert results[0].chunk_id == "c1"
     assert results[0].metadata["page"] == 1
+
+
+def test_empty_paper_scope_returns_no_bm25_results():
+    chunks = [Chunk("c1", "Paper A", "p1", 1, "Methods", "Transformer results.")]
+    retriever = BM25Retriever(chunks)
+
+    assert retriever.search("transformer", paper_ids=[]) == []
+    assert retriever.search("transformer", paper_ids=None)
 
 
 def test_weighted_rrf_combines_dense_and_sparse_rankings():

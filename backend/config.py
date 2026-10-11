@@ -2,17 +2,15 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 APP_NAME = "ResearchX"
 APP_SUBTITLE = "Evidence-Grounded AI Research Assistant"
 TAGLINE = "From Research Papers to Evidence, Insights & Research Gaps"
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR.parent / ".env")
 UPLOAD_DIR = BASE_DIR / "uploads"
 VECTOR_DB_DIR = BASE_DIR / "vector_db"
-DATA_DIR = BASE_DIR / "data"
-STATE_FILE = DATA_DIR / "state.json"
+STATE_FILE = BASE_DIR / "state.json"
 
 CHUNK_SIZE = 900
 CHUNK_OVERLAP = 150
@@ -31,5 +29,5 @@ LLM_TIMEOUT_SECONDS = 30
 REVIEW_STATUSES = ["AI Suggested", "Human Reviewed", "Approved", "Rejected"]
 VERIFICATION_STATUSES = ["ENTAILED", "NEUTRAL", "CONTRADICTED"]
 
-for directory in (UPLOAD_DIR, VECTOR_DB_DIR, DATA_DIR):
+for directory in (UPLOAD_DIR, VECTOR_DB_DIR):
     directory.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
-from utils.comparison import compare_papers
-from utils.evidence import EvidenceRecord
-from utils.research_gap import detect_candidate_gaps
+from backend.utils.comparison import compare_papers
+from backend.utils.evidence import EvidenceRecord
+from backend.utils.research_gap import detect_candidate_gaps
 
 
 def test_candidate_gap_detected_from_limitations():

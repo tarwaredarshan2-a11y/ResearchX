@@ -1,10 +1,12 @@
 .env
+.venv/
+.venv-*/
 __pycache__/
 *.pyc
 .pytest_cache/
 .streamlit/secrets.toml
-uploads/*
-!uploads/.gitkeep
-vector_db/*
-!vector_db/.gitkeep
-data/state.json
+backend/state.json
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/vector_db/*
+!backend/vector_db/.gitkeep

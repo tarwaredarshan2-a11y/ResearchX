@@ -1,0 +1,245 @@
+﻿
+@layer base {
+  html, body { margin:0; padding:0; }
+  body { overscroll-behavior:none; }
+  main > :first-child { margin-top:0!important; }
+  main > :last-child { margin-bottom:0!important; }
+}
+::-webkit-scrollbar { display:none; }
+
+/* Micro-interaction styles & keyframes */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(49, 87, 213, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(49, 87, 213, 0);
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes cloudFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes highlightFlash {
+  0% { background-color: rgba(49, 87, 213, 0.18); border-color: #3157d5; }
+  100% { background-color: var(--orig-bg, #f1f3ff); border-color: transparent; }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+
+.paper-card {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  will-change: transform;
+}
+.paper-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px -3px rgba(49, 87, 213, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+}
+.paper-card[data-selected="true"] {
+  border: 1px solid rgba(49, 87, 213, 0.3);
+}
+.paper-card[data-selected="false"] {
+  border: 1px solid transparent;
+}
+
+.paper-card .delete-btn {
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.paper-card .delete-btn:hover {
+  transform: scale(1.15) rotate(6deg);
+}
+
+.upload-dropzone {
+  background-image: repeating-linear-gradient(0deg, #c4c5d6, #c4c5d6 6px, transparent 6px, transparent 12px), repeating-linear-gradient(90deg, #c4c5d6, #c4c5d6 6px, transparent 6px, transparent 12px), repeating-linear-gradient(180deg, #c4c5d6, #c4c5d6 6px, transparent 6px, transparent 12px), repeating-linear-gradient(270deg, #c4c5d6, #c4c5d6 6px, transparent 6px, transparent 12px);
+  background-size: 1.5px 100%, 100% 1.5px, 1.5px 100% , 100% 1.5px;
+  background-position: 0 0, 0 0, 100% 0, 0 100%;
+  background-repeat: no-repeat;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.upload-dropzone:hover {
+  background-image: repeating-linear-gradient(0deg, #3157d5, #3157d5 6px, transparent 6px, transparent 12px), repeating-linear-gradient(90deg, #3157d5, #3157d5 6px, transparent 6px, transparent 12px), repeating-linear-gradient(180deg, #3157d5, #3157d5 6px, transparent 6px, transparent 12px), repeating-linear-gradient(270deg, #3157d5, #3157d5 6px, transparent 6px, transparent 12px);
+}
+.upload-dropzone:hover .cloud-icon {
+  animation: cloudFloat 1.6s ease-in-out infinite;
+}
+
+.chip-active-bounce:active {
+  transform: scale(0.95);
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(60deg, transparent 20%, rgba(255,255,255,0.18) 50%, transparent 80%);
+  transform: rotate(25deg);
+  animation: shimmerEffect 4s infinite linear;
+}
+@keyframes shimmerEffect {
+  0% { transform: translateX(-100%) rotate(25deg); }
+  35%, 100% { transform: translateX(100%) rotate(25deg); }
+}
+
+.citation-pill {
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.citation-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(49, 87, 213, 0.25);
+}
+
+.citation-card-highlight {
+  box-shadow: 0 0 0 2px #3157d5, 0 4px 14px rgba(49, 87, 213, 0.2) !important;
+  background-color: #dde1ff !important;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Accordion Smooth Details */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.accordion-content > div {
+  overflow: hidden;
+}
+.accordion-item[data-open="true"] .accordion-content {
+  grid-template-rows: 1fr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 900px) {
+  aside.fixed {
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #c4c5d6 !important;
+  }
+
+  aside.fixed > div:last-child {
+    display: none !important;
+  }
+
+  aside nav {
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  .pl-60 {
+    padding-left: 0 !important;
+  }
+
+  header.fixed {
+    position: sticky !important;
+    top: 0 !important;
+    left: 0 !important;
+  }
+
+  main {
+    padding: 1rem !important;
+  }
+}
+
+#synthesisCard[hidden],
+#draftPanel[hidden] {
+  display: none !important;
+}
+
+.rx-notice {
+  margin: 0.5rem 0;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font: 500 13px/1.5 Inter, sans-serif;
+}
+
+.rx-notice[data-kind="error"] {
+  color: #93000a;
+  background: #ffdad6;
+}
+
+.rx-notice[data-kind="success"] {
+  color: #004e47;
+  background: #d8f5e9;
+}
+
+.rx-notice[data-kind="info"] {
+  color: #38485d;
+  background: #e9edff;
+}
+
+.rx-field {
+  width: 100%;
+  min-height: 9rem;
+  resize: vertical;
+  border: 1px solid #c4c5d6;
+  border-radius: 0.75rem;
+  background: #f1f3ff;
+  padding: 0.75rem;
+  color: #121b2e;
+  font: 400 14px/1.55 Inter, sans-serif;
+}
+
+.rx-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 12px/1.5 Inter, sans-serif;
+}
+
+.rx-data-table th,
+.rx-data-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid #e1e8ff;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rx-data-table th {
+  color: #38485d;
+  font-weight: 600;
+}
+
+.rx-scroll {
+  overflow-x: auto;
+}
