@@ -20,6 +20,7 @@ from .utils.orchestrator import ResearchOrchestrator, draft_to_latex, save_state
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+MAX_TOTAL_UPLOAD_BYTES = 50 * 1024 * 1024
 _state_lock = threading.RLock()
 _orchestrator: ResearchOrchestrator | None = None
 
@@ -100,15 +101,26 @@ async def upload_papers(files: list[UploadFile] = File(...)) -> dict:
         raise HTTPException(status_code=400, detail="Choose at least one PDF to upload.")
 
     upload_items: list[io.BytesIO] = []
+    total_upload_bytes = 0
     for upload in files:
         filename = Path(upload.filename or "").name
         if not filename.lower().endswith(".pdf"):
             raise HTTPException(status_code=415, detail=f"{filename or 'File'} is not a PDF.")
-        content = await upload.read(MAX_UPLOAD_BYTES + 1)
+        remaining_bytes = MAX_TOTAL_UPLOAD_BYTES - total_upload_bytes
+        read_limit = min(MAX_UPLOAD_BYTES, remaining_bytes) + 1
+        content = await upload.read(read_limit)
         if len(content) > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=413, detail=f"{filename} exceeds the 50 MB file limit.")
+            limit_mib = MAX_UPLOAD_BYTES // (1024 * 1024)
+            raise HTTPException(status_code=413, detail=f"{filename} exceeds the {limit_mib} MiB file limit.")
+        if len(content) > remaining_bytes:
+            limit_mib = MAX_TOTAL_UPLOAD_BYTES // (1024 * 1024)
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploads exceed the {limit_mib} MiB total request limit.",
+            )
         if not content:
             raise HTTPException(status_code=400, detail=f"{filename} is empty.")
+        total_upload_bytes += len(content)
         named_file = io.BytesIO(content)
         named_file.name = filename
         upload_items.append(named_file)
