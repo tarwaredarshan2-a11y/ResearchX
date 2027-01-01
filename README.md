@@ -7,6 +7,7 @@ ResearchX is a research aid, not an autonomous literature-review or paper-submis
 ## Features
 
 - Upload and index multiple PDF papers; duplicate file contents are detected by SHA-256.
+- Upload requests are limited to 50 MiB total, with an additional 50 MiB per-file limit.
 - Select which indexed papers are in scope for an analysis.
 - Generate an individual paper summary with source/page references.
 - Retrieve passages using dense embeddings, BM25, and weighted Reciprocal Rank Fusion (RRF).
@@ -124,6 +125,8 @@ python -m pytest -q
 ```
 
 The tests cover core PDF chunking, retrieval, evidence records, heuristic verification, exports, provider request formatting, state persistence, matrix provenance, and evaluation metric calculations. Passing unit tests are not a substitute for a populated benchmark or human evaluation.
+
+GitHub Actions runs the test suite on pull requests and pushes to `main`.
 
 ## Project structure
 

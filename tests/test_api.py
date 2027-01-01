@@ -141,6 +141,25 @@ def test_upload_endpoint_rejects_non_pdf(monkeypatch):
     assert response.status_code == 415
 
 
+def test_upload_endpoint_limits_total_size_across_multiple_pdfs(monkeypatch):
+    orchestrator = FakeOrchestrator()
+    monkeypatch.setattr(main, "MAX_TOTAL_UPLOAD_BYTES", 12)
+    monkeypatch.setattr(main, "get_orchestrator", lambda: orchestrator)
+    client = TestClient(main.app)
+
+    response = client.post(
+        "/api/papers",
+        files=[
+            ("files", ("first.pdf", b"%PDF-1.7", "application/pdf")),
+            ("files", ("second.pdf", b"%PDF-1.7", "application/pdf")),
+        ],
+    )
+
+    assert response.status_code == 413
+    assert "total request limit" in response.json()["detail"]
+    assert len(orchestrator.state["papers"]) == 1
+
+
 def test_delete_endpoint_removes_a_paper(monkeypatch):
     orchestrator = FakeOrchestrator()
     monkeypatch.setattr(main, "get_orchestrator", lambda: orchestrator)
